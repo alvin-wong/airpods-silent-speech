@@ -1,9 +1,10 @@
 {
     "python-envs.defaultEnvManager": "ms-python.python:conda",
     "python-envs.defaultPackageManager": "ms-python.python:conda",
+    "python.envFile": "${workspaceFolder}/.env",
     "terminal.integrated.env.linux": {
         "PROJECT_ROOT": "${workspaceFolder}",
-        "PYTHONPATH": "${workspaceFolder}/src"
+        "SRC_ROOT": "${workspaceFolder}/src"
     },
     "python.analysis.extraPaths": [
         "${workspaceFolder}/src"

@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 
 
 COUNTDOWN_SECONDS = 3
+CARD_WAIT_MS = 300
 
 
 STYLE = """
@@ -519,7 +520,7 @@ class FlashcardApp(QWidget):
         active = self.patient_id is not None and self.patient_entry.text().strip() == self.patient_id
         if not self.patient_entry.text().strip() and self.card.text:
             self.card.set_text("")
-        elif active and not self.card.text:
+        elif active and not self.card.text and self.pending_navigation is None:
             self.card.set_text(self.utterances[self.card_order[self.card_number - 1] - 1])
         navigating = active and self.recording_state != "countdown" and not self.navigation_timer.isActive()
         self.previous.setEnabled(navigating and self.card_number > 1)
@@ -738,7 +739,8 @@ class FlashcardApp(QWidget):
             self.show_card(target)
             return
         self.pending_navigation = (self.patient_id, self.card_number, target, pressed_at_ms)
-        self.navigation_timer.start(250)
+        self.card.set_text("")
+        self.navigation_timer.start(CARD_WAIT_MS)
         self.update_controls()
 
     def complete_navigation(self) -> None:
@@ -746,6 +748,7 @@ class FlashcardApp(QWidget):
         self.pending_navigation = None
         if pending is not None:
             patient_id, source, target, pressed_at_ms = pending
+            self.card.set_text(self.utterances[self.card_order[self.card_number - 1] - 1])
             if self.patient_id == patient_id and self.card_number == source:
                 self.show_card(target, ended_at_ms=pressed_at_ms)
         self.update_controls()
@@ -755,6 +758,7 @@ class FlashcardApp(QWidget):
         self.navigation_timer.stop()
         self.pending_navigation = None
         if pending:
+            self.card.set_text(self.utterances[self.card_order[self.card_number - 1] - 1])
             self.update_controls()
 
     def deselect_controls(self) -> None:
