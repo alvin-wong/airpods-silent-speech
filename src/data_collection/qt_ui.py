@@ -723,7 +723,7 @@ class FlashcardApp(QWidget):
             self.database_error(exc)
             return
         if self.recording_state == "recording":
-            self.view_started_at = now
+            self.view_started_at = now if ended_at_ms is None else ended_at_ms
         self.render(card_number)
 
     def move_card(self, step: int) -> None:
@@ -738,7 +738,9 @@ class FlashcardApp(QWidget):
         if self.recording_state == "paused":
             self.show_card(target)
             return
-        self.pending_navigation = (self.patient_id, self.card_number, target, pressed_at_ms)
+        # Split the blank transition evenly between the two recorded cards.
+        boundary_ms = pressed_at_ms + round(CARD_WAIT_MS / 2)
+        self.pending_navigation = (self.patient_id, self.card_number, target, boundary_ms)
         self.card.set_text("")
         self.navigation_timer.start(CARD_WAIT_MS)
         self.update_controls()
@@ -747,10 +749,10 @@ class FlashcardApp(QWidget):
         pending = self.pending_navigation
         self.pending_navigation = None
         if pending is not None:
-            patient_id, source, target, pressed_at_ms = pending
+            patient_id, source, target, boundary_ms = pending
             self.card.set_text(self.utterances[self.card_order[self.card_number - 1] - 1])
             if self.patient_id == patient_id and self.card_number == source:
-                self.show_card(target, ended_at_ms=pressed_at_ms)
+                self.show_card(target, ended_at_ms=boundary_ms)
         self.update_controls()
 
     def cancel_navigation(self) -> None:

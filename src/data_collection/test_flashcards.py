@@ -15,7 +15,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from flashcards import PatientStore, load_utterances
-from qt_ui import FlashcardApp, configure_application
+from qt_ui import CARD_WAIT_MS, FlashcardApp, configure_application
 
 
 class FlashcardTests(unittest.TestCase):
@@ -70,7 +70,7 @@ class FlashcardTests(unittest.TestCase):
         self.select()
         self.assertFalse(self.window.previous.isEnabled())
         QTest.mouseClick(self.window.next, Qt.MouseButton.LeftButton)
-        QTest.qWait(280)
+        QTest.qWait(CARD_WAIT_MS + 50)
         self.assertEqual(self.window.card.text, "second")
         self.assertEqual(self.store.position("P001", "corpus"), 2)
         reader = PatientStore(self.database)
@@ -90,17 +90,17 @@ class FlashcardTests(unittest.TestCase):
     def test_arrow_keys_navigate_even_when_inputs_have_focus(self):
         self.select()
         QTest.keyClick(self.window.card, Qt.Key.Key_Right)
-        QTest.qWait(280)
+        QTest.qWait(CARD_WAIT_MS + 50)
         self.assertEqual(self.window.card_number, 2)
         QTest.qWait(270)
         self.window.jump_entry.setFocus()
         QTest.keyClick(self.window.jump_entry, Qt.Key.Key_Right)
-        QTest.qWait(280)
+        QTest.qWait(CARD_WAIT_MS + 50)
         self.assertEqual(self.window.card_number, 3)
         QTest.qWait(270)
         self.window.patient_entry.setFocus()
         QTest.keyClick(self.window.patient_entry, Qt.Key.Key_Left)
-        QTest.qWait(280)
+        QTest.qWait(CARD_WAIT_MS + 50)
         self.assertEqual(self.window.card_number, 2)
         self.window.patient_entry.setText("P002")
         self.assertFalse(self.window.next.isEnabled())
@@ -112,7 +112,7 @@ class FlashcardTests(unittest.TestCase):
         self.select()
         self.edit_card_number("2")
         QTest.keyClick(self.window.jump_entry, Qt.Key.Key_Right)
-        QTest.qWait(280)
+        QTest.qWait(CARD_WAIT_MS + 50)
         self.assertEqual(self.window.card_number, 3)
         self.assertEqual(self.window.jump_entry.text(), "3")
         self.assertEqual(self.store.position("P001", "corpus"), 3)
@@ -127,7 +127,7 @@ class FlashcardTests(unittest.TestCase):
         with patch.object(self.store, "save", side_effect=sqlite3.OperationalError("disk full")):
             with patch("qt_ui.QMessageBox.critical") as error:
                 self.window.move_card(1)
-                QTest.qWait(280)
+                QTest.qWait(CARD_WAIT_MS + 50)
                 error.assert_called_once()
         self.assertEqual(self.window.card_number, 1)
 
@@ -135,18 +135,18 @@ class FlashcardTests(unittest.TestCase):
         self.select()
         self.window.next.setFocus()
         QTest.keyClick(self.window.next, Qt.Key.Key_Right)
-        QTest.qWait(280)
+        QTest.qWait(CARD_WAIT_MS + 50)
         self.assertEqual(self.window.card_number, 2)
         QTest.qWait(270)
         QTest.keyClick(self.app.focusWidget(), Qt.Key.Key_Right)
-        QTest.qWait(280)
+        QTest.qWait(CARD_WAIT_MS + 50)
         self.assertEqual(self.window.card_number, 3)
         QTest.keyClick(self.app.focusWidget(), Qt.Key.Key_Right)
-        QTest.qWait(280)
+        QTest.qWait(CARD_WAIT_MS + 50)
         self.assertEqual(self.window.card_number, 3)
         QTest.qWait(270)
         QTest.keyClick(self.app.focusWidget(), Qt.Key.Key_Left)
-        QTest.qWait(280)
+        QTest.qWait(CARD_WAIT_MS + 50)
         self.assertEqual(self.window.card_number, 2)
 
     def edit_card_number(self, value):
@@ -236,13 +236,13 @@ class FlashcardTests(unittest.TestCase):
         self.assertEqual(self.window.card.text, "")
         self.assertEqual(self.window.card_number, 1)
         QTest.keyClick(self.window, Qt.Key.Key_Right)
-        QTest.qWait(130)
+        QTest.qWait(CARD_WAIT_MS)
         self.assertEqual(self.window.card_number, 2)
         self.assertEqual(self.window.card.text, "second")
         self.assertTrue(self.window.next.isEnabled())
         QTest.keyClick(self.window, Qt.Key.Key_Left)
         self.assertEqual(self.window.card_number, 2)
-        QTest.qWait(280)
+        QTest.qWait(CARD_WAIT_MS + 50)
         self.assertEqual(self.window.card_number, 1)
 
     def test_countdown_is_three_seconds_and_can_be_cancelled(self):
@@ -424,13 +424,13 @@ class FlashcardTests(unittest.TestCase):
         self.window.move_card(1)
         self.window.pause_recording()
         self.select("P002")
-        QTest.qWait(280)
+        QTest.qWait(CARD_WAIT_MS + 50)
         self.assertEqual(self.window.card_number, 1)
         self.assertEqual(self.store.position("P001", "corpus"), 1)
         self.start_recording()
         self.window.move_card(1)
         self.window.show_card(3)
-        QTest.qWait(280)
+        QTest.qWait(CARD_WAIT_MS + 50)
         self.assertEqual(self.window.card_number, 3)
 
     def test_paused_arrows_change_card_and_bookmark_immediately(self):
@@ -443,22 +443,23 @@ class FlashcardTests(unittest.TestCase):
         self.assertEqual(self.window.card_number, 1)
         self.assertEqual(self.store.position("P001", "corpus"), 1)
 
-    def test_recording_excludes_transition_gap_and_stores_integer_milliseconds(self):
+    def test_recording_splits_transition_gap_and_stores_integer_milliseconds(self):
         self.select()
         self.start_recording()
         with patch("qt_ui.time.time", return_value=1700000002.0):
             self.window.move_card(1)
         self.assertEqual(self.views(), [])
         with patch("qt_ui.time.time", return_value=1700000002.25):
-            QTest.qWait(280)
-        self.assertEqual(self.views()[0][2:4], (1700000000250, 1700000002000))
-        self.assertEqual(self.window.view_started_at, 1700000002250)
+            QTest.qWait(CARD_WAIT_MS + 50)
+        self.assertEqual(self.views()[0][2:4], (1700000000250, 1700000002000 + round(CARD_WAIT_MS / 2)))
+        self.assertEqual(self.window.view_started_at, self.views()[0][3])
         with patch("qt_ui.time.time", return_value=1700000004.0):
             self.window.move_card(1)
         with patch("qt_ui.time.time", return_value=1700000004.25):
-            QTest.qWait(280)
-        self.assertEqual(self.views()[1][2:4], (1700000002250, 1700000004000))
-        self.assertEqual(self.views()[1][2] - self.views()[0][3], 250)
+            QTest.qWait(CARD_WAIT_MS + 50)
+        self.assertEqual(self.views()[1][2:4], (1700000002000 + round(CARD_WAIT_MS / 2),
+                                                    1700000004000 + round(CARD_WAIT_MS / 2)))
+        self.assertEqual(self.views()[1][2] - self.views()[0][3], 0)
         self.assertTrue(all(type(value) is int for row in self.views() for value in row[2:4]))
 
 
