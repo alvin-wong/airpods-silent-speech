@@ -1,4 +1,4 @@
-"""Train IMUCTCEncoder on DataCollectionDataset; run this file with --help for options."""
+"""Train IMUConvEncoder on DataCollectionDataset; run this file with --help for options."""
 
 import argparse
 from pathlib import Path
@@ -10,7 +10,7 @@ if __package__ in (None, ""):
 
 def parse_args(argv=None):
     """Define this experiment's command-line options and defaults."""
-    parser = argparse.ArgumentParser(description="Train an IMU CTC encoder")
+    parser = argparse.ArgumentParser(description="Train an IMU conv encoder")
     parser.add_argument("--data-dir", type=Path, default=None)
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument("--batch-size", type=int, default=16)
@@ -39,11 +39,11 @@ def main(argv=None):
     args = parse_args(argv)
 
     from src.datasets.data_collection import DataCollectionDataset
-    from src.models.imu_ctc_encoder import IMUCTCEncoder
+    from src.models.imu_conv_encoder import IMUConvEncoder
     from src.utils.experiment import run_experiment
 
     dataset_class = DataCollectionDataset
-    model_class = IMUCTCEncoder
+    model_class = IMUConvEncoder
     return run_experiment(dataset_class, model_class, __file__, args)
 
 

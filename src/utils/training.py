@@ -4,7 +4,7 @@ import torch
 from copy import deepcopy
 from torch.utils.data import DataLoader
 
-from src.models.imu_ctc_encoder import IMUCTCEncoder
+from src.models.imu_conv_encoder import IMUConvEncoder
 
 
 def word_errors(reference, prediction):
@@ -97,7 +97,7 @@ def train_and_benchmark(
     num_workers=0,
     seed=42,
     device=None,
-    model_class=IMUCTCEncoder,
+    model_class=IMUConvEncoder,
 ):
     torch.manual_seed(seed)
     if device is None:

@@ -3,7 +3,7 @@
 import torch
 
 
-class IMUCTCEncoder(torch.nn.Module):
+class IMUConvEncoder(torch.nn.Module):
     def __init__(self, vocab_size, input_channels=6, hidden_dim=64):
         super().__init__()
 
